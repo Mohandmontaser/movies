@@ -166,6 +166,8 @@ import { RoundOutcome, RoundPhase } from '../../services/game.service';
     .card-3d.interactive:hover:not(.flipped) { transform: translateY(-2px); }
     .card-3d.pressing:not(.flipped) { transform: scale(0.98); }
     .card-3d.flipped { transform: rotateY(180deg); }
+    .card-3d.flipped .card-back { visibility: hidden; transition: visibility 0s linear 0.6s; }
+    .card-3d.flipped .card-front { visibility: visible; transition-delay: 0s; }
 
     .card-face {
       position: absolute;
@@ -185,6 +187,7 @@ import { RoundOutcome, RoundPhase } from '../../services/game.service';
       justify-content: center;
       padding: 1.6rem;
       text-align: center;
+      visibility: visible;
     }
 
     .card-back.team1 { background: radial-gradient(circle at 50% 15%, #ffffff 0%, var(--team1-soft) 100%); color: var(--team1-color); }
@@ -267,8 +270,10 @@ import { RoundOutcome, RoundPhase } from '../../services/game.service';
       display: flex;
       flex-direction: column;
       align-items: center;
-      padding: 0.95rem 1.05rem 1.05rem;
+      padding: 1.25rem 1.05rem 1.35rem;
       gap: 0.65rem;
+      visibility: hidden;
+      transition: visibility 0s linear 0.3s;
     }
 
     .status-pill { width: 100%; text-align: center; padding: 0.36rem 0.75rem; border-radius: 11px; font-size: 0.82rem; font-weight: 800; flex-shrink: 0; }
