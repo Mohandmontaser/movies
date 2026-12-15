@@ -166,7 +166,7 @@ import { RoundOutcome, RoundPhase } from '../../services/game.service';
     .card-3d.interactive:hover:not(.flipped) { transform: translateY(-2px); }
     .card-3d.pressing:not(.flipped) { transform: scale(0.98); }
     .card-3d.flipped { transform: rotateY(180deg); }
-    .card-3d.flipped .card-back { visibility: hidden; transition: visibility 0s linear 0.6s; }
+    .card-3d.flipped .card-back { visibility: hidden; transition: none; }
     .card-3d.flipped .card-front { visibility: visible; transition-delay: 0s; }
 
     .card-face {
@@ -185,7 +185,7 @@ import { RoundOutcome, RoundPhase } from '../../services/game.service';
       display: flex;
       align-items: center;
       justify-content: center;
-      padding: 1.6rem;
+      padding: 2rem 1.6rem;
       text-align: center;
       visibility: visible;
     }
@@ -347,7 +347,7 @@ import { RoundOutcome, RoundPhase } from '../../services/game.service';
     .start-btn:active { transform: scale(0.98); }
 
     @media (max-width: 839px) {
-      .card-3d { height: 356px; }
+      .card-3d { height: 388px; }
       .movie-title { font-size: 1.15rem; }
     }
   `,
