@@ -17,6 +17,7 @@ interface PersistedState {
   team2Score: number;
   currentTeam: TeamId;
   usedMovieIds: string[];
+  roundDurationSeconds?: number;
 }
 
 @Injectable({ providedIn: 'root' })
@@ -30,7 +31,8 @@ export class GameService implements OnDestroy {
   private readonly preloadedUrls = new Set<string>();
 
   readonly totalMoviesCount = MOVIES.length;
-  readonly roundDurationSeconds = ROUND_DURATION_SECONDS;
+  readonly roundDurationSeconds = signal<number>(ROUND_DURATION_SECONDS);
+  readonly hasSavedGame = signal(false);
 
   readonly team1Score = signal<number>(0);
   readonly team2Score = signal<number>(0);
@@ -41,12 +43,12 @@ export class GameService implements OnDestroy {
   readonly usedMovieIds = signal<string[]>([]);
   readonly deck = signal<Movie[]>([]);
   readonly currentMovie = signal<Movie | null>(null);
-  readonly remainingMs = signal<number>(ROUND_DURATION_SECONDS * 1000);
+  readonly remainingMs = signal<number>(this.roundDurationSeconds() * 1000);
   readonly isLongPressPeeking = signal<boolean>(false);
 
   readonly remainingSeconds = computed(() => Math.ceil(this.remainingMs() / 1000));
   readonly timerProgress = computed(() => {
-    const totalMs = ROUND_DURATION_SECONDS * 1000;
+    const totalMs = this.roundDurationSeconds() * 1000;
     return totalMs > 0 ? Math.max(0, Math.min(1, this.remainingMs() / totalMs)) : 0;
   });
   readonly isWarning = computed(
@@ -134,7 +136,7 @@ export class GameService implements OnDestroy {
     const remainingDeck = this.deck().slice(1);
     this.deck.set(remainingDeck);
     this.roundOutcome.set(null);
-    this.remainingMs.set(ROUND_DURATION_SECONDS * 1000);
+    this.remainingMs.set(this.roundDurationSeconds() * 1000);
     this.isLongPressPeeking.set(false);
 
     if (remainingDeck.length === 0) {
@@ -155,7 +157,7 @@ export class GameService implements OnDestroy {
     this.usedMovieIds.set([]);
     this.roundOutcome.set(null);
     this.isLongPressPeeking.set(false);
-    this.remainingMs.set(ROUND_DURATION_SECONDS * 1000);
+    this.remainingMs.set(this.roundDurationSeconds() * 1000);
 
     const shuffled = this.shuffleMovies(MOVIES);
     this.deck.set(shuffled);
@@ -166,9 +168,10 @@ export class GameService implements OnDestroy {
   }
 
   /** Resets scores, turn, and movie deck for a completely new game. */
-  resetGame(): void {
+  resetGame(durationSeconds = ROUND_DURATION_SECONDS): void {
     this.sound.unlock();
     this.stopTimer();
+    this.roundDurationSeconds.set(durationSeconds === 90 ? 90 : 60);
     this.team1Score.set(0);
     this.team2Score.set(0);
     this.currentTeam.set('team1');
@@ -176,7 +179,7 @@ export class GameService implements OnDestroy {
     this.usedMovieIds.set([]);
     this.roundOutcome.set(null);
     this.isLongPressPeeking.set(false);
-    this.remainingMs.set(ROUND_DURATION_SECONDS * 1000);
+    this.remainingMs.set(this.roundDurationSeconds() * 1000);
 
     const shuffled = this.shuffleMovies(MOVIES);
     this.deck.set(shuffled);
@@ -215,9 +218,9 @@ export class GameService implements OnDestroy {
   private startTimer(): void {
     this.stopTimer();
 
-    const totalMs = ROUND_DURATION_SECONDS * 1000;
+    const totalMs = this.roundDurationSeconds() * 1000;
     this.roundStartedAt = Date.now();
-    this.lastTickSecond = ROUND_DURATION_SECONDS + 1;
+    this.lastTickSecond = this.roundDurationSeconds() + 1;
     this.lastUrgentStep = -1;
     this.remainingMs.set(totalMs);
 
@@ -246,7 +249,8 @@ export class GameService implements OnDestroy {
         }
       } else if (leftSec <= TIMER_URGENT_SECONDS && leftSec > 0) {
         // Accelerate audio ticks (~3x per second) during the final 3 seconds
-        const urgentElapsedMs = elapsedMs - (ROUND_DURATION_SECONDS - TIMER_URGENT_SECONDS) * 1000;
+        const urgentElapsedMs =
+          elapsedMs - (this.roundDurationSeconds() - TIMER_URGENT_SECONDS) * 1000;
         const urgentStep = Math.floor(Math.max(0, urgentElapsedMs) / 330);
         if (urgentStep !== this.lastUrgentStep) {
           this.lastUrgentStep = urgentStep;
@@ -306,6 +310,11 @@ export class GameService implements OnDestroy {
       const raw = localStorage.getItem(STORAGE_KEY);
       if (!raw) return;
       const parsed = JSON.parse(raw) as Partial<PersistedState>;
+      this.hasSavedGame.set(true);
+      if (parsed.roundDurationSeconds === 60 || parsed.roundDurationSeconds === 90) {
+        this.roundDurationSeconds.set(parsed.roundDurationSeconds);
+        this.remainingMs.set(parsed.roundDurationSeconds * 1000);
+      }
       if (typeof parsed.team1Score === 'number' && parsed.team1Score >= 0) {
         this.team1Score.set(Math.floor(parsed.team1Score));
       }
@@ -336,6 +345,7 @@ export class GameService implements OnDestroy {
         team2Score: this.team2Score(),
         currentTeam: this.currentTeam(),
         usedMovieIds: this.usedMovieIds(),
+        roundDurationSeconds: this.roundDurationSeconds(),
       };
       localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
     } catch {

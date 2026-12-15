@@ -21,7 +21,8 @@ import { GameService } from './services/game.service';
 })
 export class App {
   protected readonly game = inject(GameService);
-  protected readonly showResetModal = signal(false);
+  protected readonly selectedDurationSeconds = signal(this.game.roundDurationSeconds());
+  protected readonly showResetModal = signal(!this.game.hasSavedGame());
 
   protected readonly nextTeamLabel = computed(() => TEAM_LABELS[this.game.currentTeam()]);
 
@@ -34,12 +35,13 @@ export class App {
   );
 
   protected openResetConfirm(): void {
+    this.selectedDurationSeconds.set(this.game.roundDurationSeconds());
     this.showResetModal.set(true);
   }
 
   protected confirmReset(): void {
     this.showResetModal.set(false);
-    this.game.resetGame();
+    this.game.resetGame(this.selectedDurationSeconds());
   }
 
   protected cancelReset(): void {

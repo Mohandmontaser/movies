@@ -119,6 +119,11 @@
   </div>
 
   @if (showResetModal()) {
-    <app-confirm-modal (confirmed)="confirmReset()" (cancelled)="cancelReset()" />
+    <app-confirm-modal
+      [selectedDuration]="selectedDurationSeconds()"
+      (durationChange)="selectedDurationSeconds.set($event)"
+      (confirmed)="confirmReset()"
+      (cancelled)="cancelReset()"
+    />
   }
 </main>

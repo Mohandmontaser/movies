@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, HostListener, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, HostListener, input, output } from '@angular/core';
 
 @Component({
   selector: 'app-confirm-modal',
@@ -13,14 +13,37 @@ import { ChangeDetectionStrategy, Component, HostListener, output } from '@angul
         aria-labelledby="confirm-title"
         (click)="$event.stopPropagation()"
       >
-        <h2 id="confirm-title" class="modal-title">بدء لعبة جديدة؟</h2>
+        <h2 id="confirm-title" class="modal-title">إعداد لعبة جديدة</h2>
         <p class="modal-desc">
-          هيتصفّر سكور الفريقين وتبدأ اللعبة من الأول بخلطة أفلام جديدة.
+          اختار مدة كل دور. هيتصفّر سكور الفريقين وتبدأ اللعبة بخلطة أفلام جديدة.
         </p>
+
+        <div class="duration-options" role="group" aria-label="مدة كل دور">
+          <button
+            type="button"
+            class="duration-option"
+            [class.selected]="selectedDuration() === 60"
+            [attr.aria-pressed]="selectedDuration() === 60"
+            (click)="durationChange.emit(60)"
+          >
+            <strong>60</strong>
+            <span>ثانية</span>
+          </button>
+          <button
+            type="button"
+            class="duration-option"
+            [class.selected]="selectedDuration() === 90"
+            [attr.aria-pressed]="selectedDuration() === 90"
+            (click)="durationChange.emit(90)"
+          >
+            <strong>90</strong>
+            <span>ثانية</span>
+          </button>
+        </div>
 
         <div class="modal-actions">
           <button type="button" class="btn-confirm" (click)="confirmed.emit()">
-            أيوه، صفّر وابدأ
+            ابدأ اللعبة
           </button>
           <button type="button" class="btn-cancel" (click)="cancelled.emit()">
             إلغاء
@@ -68,6 +91,36 @@ import { ChangeDetectionStrategy, Component, HostListener, output } from '@angul
       line-height: 1.55;
     }
 
+    .duration-options {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.65rem;
+      margin-bottom: 1.15rem;
+    }
+
+    .duration-option {
+      min-height: 62px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.4rem;
+      border: 1.5px solid var(--border-soft);
+      border-radius: 14px;
+      background: var(--bg-surface);
+      color: var(--text-main);
+      font: inherit;
+      cursor: pointer;
+    }
+
+    .duration-option strong { font-size: 1.2rem; font-weight: 800; }
+    .duration-option span { font-size: 0.88rem; font-weight: 700; color: var(--text-muted); }
+    .duration-option.selected {
+      border-color: var(--team1-color);
+      background: var(--team1-soft);
+      color: var(--team1-color);
+    }
+    .duration-option.selected span { color: inherit; }
+
     .modal-actions {
       display: grid;
       grid-template-columns: 1fr 1fr;
@@ -95,6 +148,8 @@ import { ChangeDetectionStrategy, Component, HostListener, output } from '@angul
   `,
 })
 export class ConfirmModalComponent {
+  readonly selectedDuration = input.required<number>();
+  readonly durationChange = output<number>();
   readonly confirmed = output<void>();
   readonly cancelled = output<void>();
 
