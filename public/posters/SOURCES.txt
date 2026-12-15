@@ -1,0 +1,3 @@
+Poster assets in this folder (TMDB): https://image.tmdb.org/t/p/
+Movie metadata catalog: Shoof Aflam API, https://shoofaflam.tv/api-docs/
+TMDB attribution: This product uses the TMDB API but is not endorsed or certified by TMDB.

@@ -1,0 +1,124 @@
+<main class="page-shell">
+  <div class="game-container">
+    <app-scoreboard
+      [team1Score]="game.team1Score()"
+      [team2Score]="game.team2Score()"
+      [activeTeam]="game.currentTeam()"
+      [turnBadgeText]="turnBadgeText()"
+      [remainingCount]="game.remainingMoviesCount()"
+      [totalCount]="game.totalMoviesCount"
+      (newGameRequested)="openResetConfirm()"
+    />
+
+    @if (game.phase() === 'deck-finished') {
+      <section class="finished-card" aria-live="polite">
+        <span class="finished-icon" aria-hidden="true">🏆</span>
+        <h2 class="finished-title">خلصت كل الأفلام!</h2>
+        <p class="finished-desc">
+          لعبتوا كل الـ {{ game.totalMoviesCount }} فيلم من غير أي تكرار. تقدروا تعيدوا خلط الأفلام وتكملوا لعب من تاني!
+        </p>
+
+        <div class="finished-scores">
+          <div class="finished-team">
+            <span>الفريق الأول</span>
+            <strong>{{ game.team1Score() }}</strong>
+          </div>
+          <div class="finished-team">
+            <span>الفريق التاني</span>
+            <strong>{{ game.team2Score() }}</strong>
+          </div>
+        </div>
+
+        <button type="button" class="primary-cta" (click)="game.restartDeck()">
+          ابدأ من جديد
+        </button>
+      </section>
+    } @else {
+      <section class="cinema-stage" aria-live="polite">
+        <!-- Card Column -->
+        <div class="card-column">
+          <app-movie-card
+            [movie]="game.currentMovie()"
+            [phase]="game.phase()"
+            [activeTeam]="game.currentTeam()"
+            [roundOwnerTeam]="game.roundOwnerTeam()"
+            [roundOutcome]="game.roundOutcome()"
+            [isLongPressPeeking]="game.isLongPressPeeking()"
+            (cardTappedToReveal)="game.revealCardBeforeStart()"
+            (startRoundRequested)="game.startRound()"
+            (longPressChange)="game.setLongPressPeeking($event)"
+          />
+        </div>
+
+        <!-- Timer & Controls Panel -->
+        <aside class="control-panel">
+          <div class="status-card" [class.team1]="game.currentTeam() === 'team1'" [class.team2]="game.currentTeam() === 'team2'">
+            <div class="status-copy">
+              <span class="status-badge">
+                @if (game.phase() === 'round-end') {
+                  الدور الجاي: {{ nextTeamLabel() }}
+                } @else {
+                  دور {{ nextTeamLabel() }}
+                }
+              </span>
+              <p class="status-note">
+                @if (game.phase() === 'ready') {
+                  اضغط على الكارت عشان تشوف الفيلم
+                } @else if (game.phase() === 'peeking') {
+                  احفظ الاسم ودوس «ابدأ التمثيل»
+                } @else if (game.phase() === 'playing') {
+                  مثّل الفيلم من غير كلام!
+                } @else if (isTimeout()) {
+                  الوقت خلص — جاهز للكارت الجاي؟
+                } @else {
+                  جاهزين للدور الجاي؟
+                }
+              </p>
+            </div>
+
+            <app-timer-ring
+              [remainingSeconds]="game.remainingSeconds()"
+              [progress]="game.timerProgress()"
+              [isWarning]="game.isWarning()"
+              [isUrgent]="game.isUrgent()"
+              [isTimeout]="isTimeout()"
+              [isIdle]="game.phase() === 'ready' || game.phase() === 'peeking'"
+              [activeTeam]="game.phase() === 'round-end' ? game.roundOwnerTeam() : game.currentTeam()"
+            />
+          </div>
+
+          <div class="controls-slot">
+            @if (game.phase() === 'playing') {
+              <div class="round-actions">
+                <button type="button" class="btn-guessed" (click)="game.markGuessed()">
+                  <span>عرفناه</span>
+                  <small>+1 نقطة</small>
+                </button>
+                <button type="button" class="btn-surrender" (click)="game.markSurrendered()">
+                  <span>استسلمنا</span>
+                  <small>مفيش نقطة</small>
+                </button>
+              </div>
+            } @else if (game.phase() === 'round-end') {
+              <button type="button" class="primary-cta" (click)="game.prepareNextTurn()">
+                الكارت الجاي — دور {{ nextTeamLabel() }}
+              </button>
+            } @else {
+              <div class="steps-hint">
+                <span class="step-item" [class.current]="game.phase() === 'ready'">١. اكشف الكارت</span>
+                <span class="step-sep">←</span>
+                <span class="step-item" [class.current]="game.phase() === 'peeking'">٢. ابدأ التمثيل</span>
+                <span class="step-sep">←</span>
+                <span class="step-item">٣. خمّنوا الفيلم</span>
+              </div>
+            }
+          </div>
+        </aside>
+      </section>
+    }
+  </div>
+
+  @if (showResetModal()) {
+    <app-confirm-modal (confirmed)="confirmReset()" (cancelled)="cancelReset()" />
+  }
+</main>
